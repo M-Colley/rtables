@@ -1,5 +1,9 @@
 ## rtables 0.6.17.9000
 
+### Bug Fixes
+ * `cbind_rtables()` keeps the `round_type` of the bound objects. `cbind_rtables()` and `rbindl_rtables()` have a new argument `round_type`. ([#1130](https://github.com/insightsengineering/rtables/issues/1130))
+ * `rbind()` accepts label rows for tables with a non-default `round_type`, and it reports differing `round_type` values with a clear error.
+
 ## rtables 0.6.17
 
 ### New Features

@@ -499,3 +499,49 @@ test_that("cbind_rtables preserves and handles round_type", {
 
   expect_error(cbind_rtables(result_a, result_b, round_type = "fake"))
 })
+
+test_that("rbind and rbindl_rtables preserve and handle round_type", {
+  df <- data.frame(STUDY = "Study 1", GRP = "G1", VAL = 17.265)
+  afun <- function(x, ...) rcell(x, format = "xx.xx")
+  lyt <- basic_table() |>
+    split_cols_by("STUDY") |>
+    analyze("VAL", afun = afun)
+  lyt_tt <- basic_table() |>
+    split_cols_by("STUDY") |>
+    split_rows_by("GRP") |>
+    summarize_row_groups() |>
+    analyze("VAL", afun = afun)
+  vals <- function(tbl) unname(get_formatted_cells(tbl)[, 1])
+
+  # Agreeing non-default round_type
+  sas <- build_table(lyt, df, round_type = "sas")
+  for (res in list(rbind(sas, sas), rbind2(sas, sas), rbindl_rtables(list(sas, sas)))) {
+    expect_identical(obj_round_type(res), "sas")
+    expect_identical(vals(res), c("17.27", "17.27"))
+  }
+  expect_identical(obj_round_type(rbind2(sas)), "sas")
+
+  # Nested TableTree with content_table
+  sas_tt <- build_table(lyt_tt, df, round_type = "sas")
+  res_tt <- rbind(sas_tt, sas_tt)
+  expect_identical(obj_round_type(res_tt), "sas")
+  expect_identical(
+    obj_round_type(content_table(tree_children(tree_children(res_tt)[[2]])[[1]])),
+    "sas"
+  )
+  expect_identical(vals(res_tt)[c(2, 4)], c("17.27", "17.27"))
+
+  # Label rows contain no values, so their round_type does not matter
+  expect_identical(vals(rbind(sas, rrow(), sas)), c("17.27", "", "17.27"))
+  expect_identical(obj_round_type(rbind(rrow("label"), sas)), "sas")
+
+  # Disagreeing round_type errors unless specified explicitly
+  iec <- build_table(lyt, df, round_type = "iec")
+  row <- rrow("new", 17.265, format = "xx.xx")
+  expect_error(rbind(sas, iec), "differing round_type values \\(sas, iec\\)")
+  expect_error(rbind(sas, row), "differing round_type values \\(sas, iec\\)")
+  expect_error(rbind2(iec, sas), "differing round_type values \\(iec, sas\\)")
+  expect_identical(vals(rbindl_rtables(list(sas, iec, row), round_type = "sas")), rep("17.27", 3))
+  expect_identical(vals(rbindl_rtables(list(sas, iec, row), round_type = "iec")), rep("17.26", 3))
+  expect_error(rbindl_rtables(list(sas, sas), round_type = "fake"))
+})

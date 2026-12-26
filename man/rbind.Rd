@@ -10,7 +10,8 @@
 rbindl_rtables(
   x,
   gap = lifecycle::deprecated(),
-  check_headers = lifecycle::deprecated()
+  check_headers = lifecycle::deprecated(),
+  round_type = NULL
 )
 
 \S4method{rbind}{VTableNodeInfo}(..., deparse.level = 1)
@@ -23,6 +24,11 @@ rbindl_rtables(
 \item{gap}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} ignored.}
 
 \item{check_headers}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} ignored.}
+
+\item{round_type}{(\code{"iec"}, \code{"iec_mod"}, \code{"sas"}, or \code{NULL})\cr the type of rounding
+to perform. When \code{NULL} (default), inherits \code{round_type} from the bound objects
+when they agree and errors if they differ. Label rows are ignored, because they
+contain no values. See \code{\link[formatters:format_value]{formatters::format_value()}} for details.}
 
 \item{...}{(\code{ANY})\cr elements to be stacked.}
 

@@ -376,6 +376,25 @@ all_annots_identical <- function(all_annots) {
   }
 }
 
+# round_type of the result of binding the objects in x. Label rows have no values to
+# round and always report the default, so they do not take part in the comparison.
+.bound_round_type <- function(x, round_type = NULL) {
+  if (!is.null(round_type)) {
+    return(match.arg(round_type, valid_round_type))
+  }
+  has_values <- !vapply(x, is, NA, "LabelRow")
+  all_rts <- unique(vapply(if (any(has_values)) x[has_values] else x, obj_round_type, ""))
+  if (length(all_rts) != 1L) {
+    stop(
+      "Objects to be bound have differing round_type values (",
+      paste(all_rts, collapse = ", "),
+      "). Specify `round_type` in cbind_rtables() or rbindl_rtables(), ",
+      "or align them before binding with `obj_round_type<-`."
+    )
+  }
+  all_rts
+}
+
 # Only first object has annotations
 only_first_annot <- function(all_annots) {
   if (!is.list(all_annots)) {
@@ -387,13 +406,20 @@ only_first_annot <- function(all_annots) {
 
 #' @param gap `r lifecycle::badge("deprecated")` ignored.
 #' @param check_headers `r lifecycle::badge("deprecated")` ignored.
+#' @param round_type (`"iec"`, `"iec_mod"`, `"sas"`, or `NULL`)\cr the type of rounding
+#'   to perform. When `NULL` (default), inherits `round_type` from the bound objects
+#'   when they agree and errors if they differ. Label rows are ignored, because they
+#'   contain no values. See [formatters::format_value()] for details.
 #'
 #' @return A formal table object.
 #'
 #' @rdname rbind
 #' @aliases rbind
 #' @export
-rbindl_rtables <- function(x, gap = lifecycle::deprecated(), check_headers = lifecycle::deprecated()) {
+rbindl_rtables <- function(x,
+                           gap = lifecycle::deprecated(),
+                           check_headers = lifecycle::deprecated(),
+                           round_type = NULL) {
   ## nocov start
   if (lifecycle::is_present(gap)) {
     lifecycle::deprecate_warn(
@@ -408,6 +434,8 @@ rbindl_rtables <- function(x, gap = lifecycle::deprecated(), check_headers = lif
     )
   }
   ## nocov end
+
+  round_type <- .bound_round_type(x, round_type)
 
   firstcols <- col_info(x[[1]])
   i <- 1
@@ -477,7 +505,8 @@ rbindl_rtables <- function(x, gap = lifecycle::deprecated(), check_headers = lif
     title = rbind_annot[["main_title"]],
     subtitles = rbind_annot[["subtitles"]],
     main_footer = rbind_annot[["main_footer"]],
-    prov_footer = rbind_annot[["prov_footer"]]
+    prov_footer = rbind_annot[["prov_footer"]],
+    round_type = round_type
   )
 }
 
@@ -788,19 +817,7 @@ chk_cbindable_many <- function(lst) {
 cbind_rtables <- function(x, ..., sync_count_vis = TRUE, round_type = NULL) {
   lst <- list(...)
   newcinfo <- combine_cinfo(x, ..., sync_count_vis = sync_count_vis)
-  if (is.null(round_type)) {
-    all_rts <- unique(vapply(c(list(x), lst), obj_round_type, ""))
-    if (length(all_rts) != 1L) {
-      stop(
-        "Objects to be bound have differing round_type values (",
-        paste(all_rts, collapse = ", "),
-        "). Specify `round_type` explicitly or align them before binding."
-      )
-    }
-    round_type <- all_rts
-  } else {
-    round_type <- match.arg(round_type, valid_round_type)
-  }
+  round_type <- .bound_round_type(c(list(x), lst), round_type)
   res <- recurse_cbindl(x, cinfo = newcinfo, .list = lst)
   obj_round_type(res) <- round_type
   res
